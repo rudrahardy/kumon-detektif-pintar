@@ -63,6 +63,8 @@
     puzzle: null,
     selectedCell: null, // [r, c]
     puzzleCompleted: false,
+    puzzleHintsLeft: 2,
+    pendingAvatarId: 'fox',
 
     // Reward & Detective
     detectiveUnlocked: false,
@@ -145,8 +147,22 @@
     puzzleFilledCount: document.getElementById('puzzle-filled-count'),
     puzzleNumpad: document.getElementById('puzzle-numpad'),
     btnCheckPuzzle: document.getElementById('btn-check-puzzle'),
+    btnPuzzleHint: document.getElementById('btn-puzzle-hint'),
     btnNewPuzzle: document.getElementById('btn-new-puzzle'),
     btnClearPuzzle: document.getElementById('btn-clear-puzzle'),
+
+    // Header rewards & profile
+    headerStreak: document.getElementById('header-streak'),
+    headerStars: document.getElementById('header-stars'),
+    profileBtn: document.getElementById('profile-btn'),
+    profileBtnEmoji: document.getElementById('profile-btn-emoji'),
+    profileBtnName: document.getElementById('profile-btn-name'),
+    badgeToast: document.getElementById('badge-toast'),
+    profileDialog: document.getElementById('profile-dialog'),
+    profileForm: document.getElementById('profile-form'),
+    profileCloseBtn: document.getElementById('profile-close-btn'),
+    profileNameInput: document.getElementById('profile-name-input'),
+    avatarGrid: document.getElementById('avatar-grid'),
 
     // Detective
     detectiveHeading: document.getElementById('detective-heading'),
@@ -157,9 +173,11 @@
     detClueCounter: document.getElementById('det-clue-counter'),
     detCluesList: document.getElementById('det-clues-list'),
     btnNextClue: document.getElementById('btn-next-clue'),
+    btnSpeakDetective: document.getElementById('btn-speak-detective'),
     detOptionsGrid: document.getElementById('det-options-grid'),
     detFeedbackBox: document.getElementById('det-feedback-box'),
     detFeedbackHeader: document.getElementById('det-feedback-header'),
+    btnSpeakFact: document.getElementById('btn-speak-fact'),
     detFactText: document.getElementById('det-fact-text'),
     btnNextRound: document.getElementById('btn-next-round'),
 
@@ -516,6 +534,7 @@
   }
 
   function switchView(viewName) {
+    if (window.RewardsEngine) window.RewardsEngine.stopSpeaking();
     el.viewMath.hidden = viewName !== 'math';
     el.viewDetective.hidden = viewName !== 'detective';
     el.viewSummary.hidden = viewName !== 'summary';
@@ -1160,6 +1179,7 @@
         });
       }
       const adaptiveRec = evaluateAdaptive('sprint', state.sprintMistakes, elapsedSec);
+      grantSessionReward();
       setBanner(el.mathStatusBanner, '', 'info');
       el.mathActionBar.hidden = true;
       unlockDetective(
@@ -1206,6 +1226,79 @@
     }
   }
 
+  // ==================== HEADER STATUS, AVATAR, STARS & BADGES ====================
+  function refreshHeaderStatus() {
+    if (!window.RewardsEngine) return;
+    const profile = window.RewardsEngine.getProfile();
+    const history = window.ProgressTracker ? window.ProgressTracker.getHistory() : [];
+    const streak = window.RewardsEngine.computeStreak(history);
+    const stars = window.RewardsEngine.getStarsInfo();
+
+    el.profileBtnEmoji.textContent = profile.emoji;
+    el.profileBtnName.textContent = profile.name || 'Profil';
+    el.headerStreak.textContent = `🔥 ${streak}`;
+    el.headerStars.textContent = `⭐ ${stars.available}`;
+  }
+  window.__refreshHeaderStatus = refreshHeaderStatus;
+
+  let badgeToastTimer = null;
+  function showBadgeToast(message) {
+    if (!el.badgeToast) return;
+    el.badgeToast.hidden = false;
+    el.badgeToast.textContent = message;
+    if (badgeToastTimer) window.clearTimeout(badgeToastTimer);
+    badgeToastTimer = window.setTimeout(() => {
+      el.badgeToast.hidden = true;
+    }, 3800);
+  }
+
+  function grantSessionReward() {
+    if (!window.RewardsEngine) return;
+    window.RewardsEngine.awardStar(1);
+    const history = window.ProgressTracker ? window.ProgressTracker.getHistory() : [];
+    const newBadges = window.RewardsEngine.checkNewBadges(history);
+    refreshHeaderStatus();
+    if (newBadges.length > 0) {
+      const b = newBadges[0];
+      showBadgeToast(`🏅 Lencana Baru: ${b.emoji} ${b.title}! (+1 ⭐)`);
+    } else {
+      showBadgeToast('⭐ +1 Bintang untuk Kupon Hadiah!');
+    }
+  }
+
+  function openProfileDialog() {
+    if (!window.RewardsEngine || !el.profileDialog) return;
+    const profile = window.RewardsEngine.getProfile();
+    state.pendingAvatarId = profile.avatarId;
+    el.profileNameInput.value = profile.name;
+    renderAvatarGrid();
+    if (typeof el.profileDialog.showModal === 'function') {
+      el.profileDialog.showModal();
+    } else {
+      el.profileDialog.setAttribute('open', '');
+    }
+  }
+
+  function renderAvatarGrid() {
+    if (!window.RewardsEngine || !el.avatarGrid) return;
+    el.avatarGrid.innerHTML = '';
+    window.RewardsEngine.AVATARS.forEach((av) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `avatar-option ${av.id === state.pendingAvatarId ? 'is-selected' : ''}`;
+      btn.innerHTML = `
+        <span class="avatar-option-emoji" aria-hidden="true">${av.emoji}</span>
+        <span>${av.label}</span>
+      `;
+      btn.addEventListener('click', () => {
+        state.pendingAvatarId = av.id;
+        renderAvatarGrid();
+        playSound('tap');
+      });
+      el.avatarGrid.appendChild(btn);
+    });
+  }
+
   // ==================== MODE 2: BAR MODEL (SINGAPORE MATH) ====================
   function initBarModelSession() {
     if (!window.BarModelEngine) return;
@@ -1234,14 +1327,41 @@
         p.type === 'equal-groups' ? 'Kelompok Sama' :
         'Bagian & Total';
 
+      const canSpeak = window.RewardsEngine && window.RewardsEngine.supportsSpeech();
+      const opHint = p.type === 'equal-groups'
+        ? 'Cara: pakai perkalian (jumlah kotak × isi tiap kotak).'
+        : p.missing === 'total' || p.missing === 'big'
+          ? 'Cara: gabungkan kedua bagian dengan penjumlahan (+).'
+          : 'Cara: cari bagian yang hilang dengan pengurangan (−).';
+
       card.innerHTML = `
         <div class="bm-card-head">
           <span class="bm-q-badge">Soal ${p.index + 1} · ${typeLabel}</span>
-          <span class="bm-card-status" aria-hidden="true"></span>
+          <div class="bm-head-tools">
+            ${canSpeak ? `<button type="button" class="chip-speak" data-bm-speak="${p.index}">🔊 Bacakan</button>` : ''}
+            <button type="button" class="chip-hint" data-bm-hint="${p.index}">💡 Petunjuk</button>
+            <span class="bm-card-status" aria-hidden="true"></span>
+          </div>
         </div>
         <p class="bm-story">${p.story}</p>
         ${window.BarModelEngine.createDiagramHTML(p)}
+        <div class="bm-hint-box" id="bm-hint-${p.index}" hidden>💡 ${p.hint} ${opHint}</div>
       `;
+
+      const speakBtn = card.querySelector(`[data-bm-speak="${p.index}"]`);
+      if (speakBtn) {
+        speakBtn.addEventListener('click', () => {
+          window.RewardsEngine.speakText(p.story);
+        });
+      }
+      const hintBtn = card.querySelector(`[data-bm-hint="${p.index}"]`);
+      const hintBox = card.querySelector(`#bm-hint-${p.index}`);
+      if (hintBtn && hintBox) {
+        hintBtn.addEventListener('click', () => {
+          hintBox.hidden = !hintBox.hidden;
+          playSound('clue');
+        });
+      }
 
       const input = card.querySelector('.bm-input');
       const statusEl = card.querySelector('.bm-card-status');
@@ -1333,6 +1453,7 @@
         });
       }
       const adaptiveRec = evaluateAdaptive('barmodel', state.bmMistakes, 0);
+      grantSessionReward();
       setBanner(el.bmStatusBanner, '', 'info');
       el.bmActionBar.hidden = true;
       unlockDetective(
@@ -1359,6 +1480,8 @@
     if (!window.PuzzleEngine) return;
     state.puzzleCompleted = false;
     state.selectedCell = null;
+    state.puzzleHintsLeft = 2;
+    updatePuzzleHintBtn();
 
     state.puzzle = state.puzzleKind === 'sudoku'
       ? window.PuzzleEngine.generateSudoku(state.puzzleSize)
@@ -1383,6 +1506,54 @@
     renderNumpad();
     renderPuzzleBoard();
     updatePuzzleValidation(false);
+  }
+
+  function updatePuzzleHintBtn() {
+    if (!el.btnPuzzleHint) return;
+    el.btnPuzzleHint.disabled = state.puzzleCompleted || state.puzzleHintsLeft <= 0;
+    el.btnPuzzleHint.innerHTML = state.puzzleHintsLeft > 0
+      ? `<span aria-hidden="true">💡</span> Bantu 1 Kotak (${state.puzzleHintsLeft} tersisa)`
+      : '<span aria-hidden="true">✅</span> Bantuan Habis';
+  }
+
+  function applyPuzzleHint() {
+    if (!state.puzzle || state.puzzleCompleted || state.puzzleHintsLeft <= 0) return;
+    const p = state.puzzle;
+    const candidates = [];
+    for (let r = 0; r < p.size; r++) {
+      for (let c = 0; c < p.size; c++) {
+        if (!p.given[r][c] && p.values[r][c] !== p.solution[r][c]) {
+          candidates.push([r, c]);
+        }
+      }
+    }
+    if (candidates.length === 0) return;
+
+    // Prioritize selected editable cell if wrong/empty
+    let pick = null;
+    if (state.selectedCell) {
+      const [sr, sc] = state.selectedCell;
+      if (!p.given[sr][sc] && p.values[sr][sc] !== p.solution[sr][sc]) {
+        pick = [sr, sc];
+      }
+    }
+    if (!pick) {
+      pick = candidates[randInt(0, candidates.length - 1)];
+    }
+
+    const [hr, hc] = pick;
+    p.values[hr][hc] = p.solution[hr][hc];
+    state.puzzleHintsLeft--;
+    updatePuzzleHintBtn();
+
+    const cell = el.puzzleBoard.querySelector(`.pz-cell[data-r="${hr}"][data-c="${hc}"]`);
+    if (cell) {
+      cell.querySelector('.pz-val').textContent = String(p.solution[hr][hc]);
+      cell.classList.add('is-hinted');
+      selectPuzzleCell(hr, hc, true);
+    }
+    playSound('clue');
+    updatePuzzleValidation(true);
   }
 
   function renderNumpad() {
@@ -1523,6 +1694,7 @@
 
     if (res.isSolved && !state.puzzleCompleted) {
       state.puzzleCompleted = true;
+      updatePuzzleHintBtn();
       const label = `${p.kind === 'sudoku' ? 'Mini Sudoku' : 'KenKen'} ${p.size}×${p.size}`;
       if (window.ProgressTracker) {
         window.ProgressTracker.recordSession({
@@ -1533,6 +1705,7 @@
           total: res.totalCells
         });
       }
+      grantSessionReward();
       setBanner(el.puzzleStatusBanner, `🎉 ${label} selesai sempurna!`, 'success');
       unlockDetective(
         label,
@@ -1752,6 +1925,7 @@
         total: ROUNDS_PER_SESSION
       });
     }
+    grantSessionReward();
     const rank =
       state.score >= 450 ? { trophy: '👑', label: 'Detektif Master' } :
       state.score >= 350 ? { trophy: '🏆', label: 'Detektif Super' } :
@@ -1919,6 +2093,7 @@
     const res = window.PuzzleEngine.validate(state.puzzle);
     if (!res.isSolved) playSound('wrong');
   });
+  el.btnPuzzleHint.addEventListener('click', applyPuzzleHint);
   el.btnNewPuzzle.addEventListener('click', () => {
     el.mathUnlockCard.hidden = true;
     initPuzzleSession();
@@ -1962,9 +2137,56 @@
     }
   });
 
+  // Profile & Speech bindings
+  el.profileBtn.addEventListener('click', openProfileDialog);
+  el.profileCloseBtn.addEventListener('click', () => {
+    if (el.profileDialog.open && typeof el.profileDialog.close === 'function') {
+      el.profileDialog.close();
+    } else {
+      el.profileDialog.removeAttribute('open');
+    }
+  });
+  el.profileForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (window.RewardsEngine) {
+      window.RewardsEngine.setProfile(state.pendingAvatarId, el.profileNameInput.value);
+      refreshHeaderStatus();
+      showBadgeToast(`Profil tersimpan: ${window.RewardsEngine.getProfile().emoji} ${window.RewardsEngine.getProfile().displayName}!`);
+    }
+    if (el.profileDialog.open && typeof el.profileDialog.close === 'function') {
+      el.profileDialog.close();
+    } else {
+      el.profileDialog.removeAttribute('open');
+    }
+  });
+
+  if (el.btnSpeakDetective) {
+    if (!window.RewardsEngine || !window.RewardsEngine.supportsSpeech()) {
+      el.btnSpeakDetective.hidden = true;
+    } else {
+      el.btnSpeakDetective.addEventListener('click', () => {
+        const mystery = state.detectiveSession[state.roundIndex];
+        if (!mystery) return;
+        const text = mystery.clues.slice(0, state.cluesShown).join('. ');
+        window.RewardsEngine.speakText(`Petunjuk misteri kategori ${mystery.category}. ${text}`);
+      });
+    }
+  }
+  if (el.btnSpeakFact) {
+    if (!window.RewardsEngine || !window.RewardsEngine.supportsSpeech()) {
+      el.btnSpeakFact.hidden = true;
+    } else {
+      el.btnSpeakFact.addEventListener('click', () => {
+        const mystery = state.detectiveSession[state.roundIndex];
+        if (mystery) window.RewardsEngine.speakText(`Tahukah kamu? ${mystery.fact}`);
+      });
+    }
+  }
+
   // Detective bindings
   el.btnNextClue.addEventListener('click', handleNextClue);
   el.btnNextRound.addEventListener('click', () => {
+    if (window.RewardsEngine) window.RewardsEngine.stopSpeaking();
     if (state.roundIndex < ROUNDS_PER_SESSION - 1) {
       state.roundIndex++;
       renderDetectiveRound();
@@ -1988,6 +2210,7 @@
 
   // ==================== INIT ====================
   updateSoundButton();
+  refreshHeaderStatus();
   syncLevelUI();
   initSprintSession(false);
   updateNavState();

@@ -454,8 +454,12 @@ window.ProgressTracker = (function () {
 
     const childName = escapeHtml(getChildName());
     const sheetsUrl = escapeHtml(getSheetsUrl());
+    const rewardsHTML = window.RewardsEngine
+      ? window.RewardsEngine.buildRewardsPanelHTML(history)
+      : '';
 
     container.innerHTML = `
+      ${rewardsHTML}
       <div class="report-kpis">
         <div class="metric-tile metric-score">
           <span class="metric-label">Total Sesi</span>
@@ -591,6 +595,15 @@ window.ProgressTracker = (function () {
       toast.textContent = msg;
       window.setTimeout(() => { toast.hidden = true; }, 2800);
     };
+
+    if (window.RewardsEngine) {
+      window.RewardsEngine.bindRewardsPanelEvents(container, () => {
+        renderReport(container, onGoPractice);
+        if (typeof window.__refreshHeaderStatus === 'function') {
+          window.__refreshHeaderStatus();
+        }
+      });
+    }
 
     container.querySelectorAll('[data-sprint-filter]').forEach((btn) => {
       btn.addEventListener('click', () => {

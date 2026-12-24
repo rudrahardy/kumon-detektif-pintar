@@ -32,6 +32,14 @@
       </div>
 
       <div class="header-actions">
+        <div class="status-pills" aria-label="Streak dan bintang">
+          <span id="header-streak" class="mini-stat" title="Hari latihan berturut-turut">🔥 0</span>
+          <span id="header-stars" class="mini-stat mini-stat-star" title="Bintang untuk kupon hadiah">⭐ 0</span>
+        </div>
+        <button id="profile-btn" type="button" class="icon-btn profile-btn" aria-label="Pilih avatar dan nama detektif">
+          <span id="profile-btn-emoji" aria-hidden="true">🦊</span>
+          <span id="profile-btn-name" class="profile-btn-name">Profil</span>
+        </button>
         <button id="sound-toggle" type="button" class="icon-btn" aria-pressed="true" aria-label="Suara aktif">
           <span class="sound-icon" aria-hidden="true">🔊</span>
           <span class="sound-label">Suara</span>
@@ -368,6 +376,9 @@
               <button id="btn-check-puzzle" type="button" class="btn btn-primary">
                 <span aria-hidden="true">✅</span> Cek Jawaban
               </button>
+              <button id="btn-puzzle-hint" type="button" class="btn btn-clue">
+                <span aria-hidden="true">💡</span> Bantu 1 Kotak (2 tersisa)
+              </button>
               <button id="btn-new-puzzle" type="button" class="btn btn-secondary">
                 <span aria-hidden="true">🔄</span> Puzzle Baru
               </button>
@@ -413,6 +424,9 @@
           <button id="btn-next-clue" type="button" class="btn btn-clue">
             <span aria-hidden="true">💡</span> Minta Petunjuk Berikutnya (-25 poin)
           </button>
+          <button id="btn-speak-detective" type="button" class="btn btn-secondary btn-speak">
+            <span aria-hidden="true">🔊</span> Bacakan Petunjuk
+          </button>
         </div>
 
         <fieldset id="det-options-fieldset" class="options-fieldset">
@@ -423,7 +437,12 @@
         <div id="det-feedback-box" class="feedback-box" role="status" aria-live="polite" hidden>
           <div id="det-feedback-header" class="feedback-header"></div>
           <div class="fact-box">
-            <p class="fact-label"><span aria-hidden="true">✨</span> Tahukah Kamu?</p>
+            <div class="fact-head-row">
+              <p class="fact-label"><span aria-hidden="true">✨</span> Tahukah Kamu?</p>
+              <button id="btn-speak-fact" type="button" class="chip-speak">
+                <span aria-hidden="true">🔊</span> Bacakan
+              </button>
+            </div>
             <p id="det-fact-text" class="fact-text"></p>
           </div>
           <div class="next-round-wrap">
@@ -490,6 +509,28 @@
     </section>
   </main>
 
+  <div id="badge-toast" class="badge-toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="profile-dialog" class="profile-dialog" aria-labelledby="profile-dialog-title">
+    <form method="dialog" id="profile-form" class="profile-form">
+      <div class="profile-dialog-head">
+        <h2 id="profile-dialog-title" class="section-title">🧑‍🚀 Pilih Avatar &amp; Nama</h2>
+        <button type="button" id="profile-close-btn" class="icon-btn" aria-label="Tutup">✕</button>
+      </div>
+      <div class="sync-field">
+        <label for="profile-name-input">Nama Panggilan Detektif</label>
+        <input id="profile-name-input" type="text" class="sync-input" placeholder="Misal: Jingga" maxlength="24">
+      </div>
+      <fieldset class="avatar-fieldset">
+        <legend class="avatar-legend">Pilih Avatar Favorit</legend>
+        <div id="avatar-grid" class="avatar-grid"></div>
+      </fieldset>
+      <div class="profile-dialog-actions">
+        <button type="submit" class="btn btn-primary btn-lg">Simpan Profil</button>
+      </div>
+    </form>
+  </dialog>
+
   <footer class="app-footer">
     <p>Belajar cepat, logika tajam, hati senang.</p>
   </footer>
@@ -497,6 +538,7 @@
   <script defer src="mysteries.js"></script>
   <script defer src="bar-models.js"></script>
   <script defer src="puzzles.js"></script>
+  <script defer src="rewards.js"></script>
   <script defer src="progress.js"></script>
   <script defer src="app.js"></script>
 </body>

@@ -16,10 +16,18 @@ Tersedia pemilih level pada Kumon Sprint & Bar Model (dimulai dari **Level 1** d
 
 ## Rapor & Grafik Perkembangan
 Klik tab **📊 Rapor & Grafik** di bagian atas untuk melihat:
+- **Kupon Hadiah Nyata** dari orangtua (target bintang bisa diatur & diklaim jadi kupon resmi).
+- **Lemari Stiker & Lencana** (8 lencana prestasi + *Daily Streak* harian).
 - Tren kecepatan **Kumon Sprint** (bisa difilter per level).
 - Grafik skor **Misi Detektif** (0–500 poin).
 - Grafik konsistensi latihan **7 hari terakhir**.
 - Tombol **Salin WA**, **Download CSV**, **Hapus Riwayat**, serta opsi sinkronisasi otomatis ke **Google Sheets** (di bagian *Pengaturan Orangtua*).
+
+## Fitur Tambahan Ramah Anak
+- **Avatar & Nama Detektif** (klik tombol profil di kanan atas).
+- **Tombol Bacakan Soal** (suara bahasa Indonesia bawaan browser di Bar Model & Misi Detektif).
+- **Bantuan 1 Langkah** (`💡 Petunjuk` di Bar Model & `💡 Bantu 1 Kotak` maks. 2× di Arena Teka-Teki).
+- **Contoh Cara Kerjakan** visual yang bisa dibuka/tutup di ketiga mode latihan.
 
 ## Menambah Soal Detektif Baru (`questions.json`)
 Edit file `questions.json` dan tambahkan objek baru ke dalam array `"questions"`:
