@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Kumon & Detektif Pintar — Latihan matematika cepat, Bar Model Singapore Math, Mini Sudoku & KenKen dengan hadiah misi detektif pengetahuan umum.">
+  <title>Kumon &amp; Detektif Pintar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+  <div id="live-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="28" height="28" fill="none">
+            <rect x="4" y="4" width="32" height="32" rx="10" fill="#FFF7ED"/>
+            <path d="M12 16h8M16 12v8" stroke="#EA580C" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="25.5" cy="24.5" r="5" stroke="#0284C7" stroke-width="3"/>
+            <path d="M29.2 28.2L33 32" stroke="#0284C7" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <div>
+          <h1 class="brand-title">Kumon &amp; Detektif Pintar</h1>
+          <p class="brand-sub">Matematika &amp; Logika SD (8–10 Tahun)</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="sound-toggle" type="button" class="icon-btn" aria-pressed="true" aria-label="Suara aktif">
+          <span class="sound-icon" aria-hidden="true">🔊</span>
+          <span class="sound-label">Suara</span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="step-nav" aria-label="Tahap permainan">
+      <button id="nav-math" type="button" class="step-pill is-active" aria-current="step">
+        <span class="pill-num" aria-hidden="true">1</span>
+        <span>Latihan</span>
+      </button>
+      <button id="nav-detective" type="button" class="step-pill is-locked" aria-disabled="true">
+        <span class="pill-num" aria-hidden="true">🔒</span>
+        <span>Detektif</span>
+      </button>
+      <button id="nav-report" type="button" class="step-pill">
+        <span class="pill-num" aria-hidden="true">📊</span>
+        <span>Rapor &amp; Grafik</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="app-main">
+    <!-- ==================== VIEW 1: ARENA MATEMATIKA (3 MODE) ==================== -->
+    <section id="view-math" class="view is-visible" aria-labelledby="math-hub-heading">
+      <h2 id="math-hub-heading" class="visually-hidden">Pilih Mode Latihan Matematika</h2>
+
+      <!-- Mode Tabs -->
+      <div class="mode-tabs" role="tablist" aria-label="Mode latihan matematika">
+        <button id="tab-sprint" type="button" role="tab" class="mode-tab is-active"
+                aria-selected="true" aria-controls="panel-sprint">
+          <span class="tab-emoji" aria-hidden="true">⚡</span>
+          <span class="tab-copy">
+            <span class="tab-title">Kumon Sprint</span>
+            <span class="tab-desc">20 soal cepat</span>
+          </span>
+        </button>
+
+        <button id="tab-barmodel" type="button" role="tab" class="mode-tab"
+                aria-selected="false" aria-controls="panel-barmodel" tabindex="-1">
+          <span class="tab-emoji" aria-hidden="true">📊</span>
+          <span class="tab-copy">
+            <span class="tab-title">Bar Model</span>
+            <span class="tab-desc">5 soal cerita</span>
+          </span>
+        </button>
+
+        <button id="tab-puzzle" type="button" role="tab" class="mode-tab"
+                aria-selected="false" aria-controls="panel-puzzle" tabindex="-1">
+          <span class="tab-emoji" aria-hidden="true">🧩</span>
+          <span class="tab-copy">
+            <span class="tab-title">Arena Teka-Teki</span>
+            <span class="tab-desc">Sudoku &amp; KenKen</span>
+          </span>
+        </button>
+      </div>
+
+      <!-- Shared Level Selector (untuk Kumon Sprint & Bar Model) -->
+      <div id="level-bar" class="level-bar">
+        <div class="level-bar-top">
+          <label for="level-select" class="level-label">
+            <span aria-hidden="true">🎚️</span> Tingkat Kesulitan:
+          </label>
+          <div class="level-controls">
+            <select id="level-select" class="level-select" name="level">
+              <option value="1" selected>Level 1: Puluhan</option>
+              <option value="2">Level 2: Ratusan</option>
+              <option value="3">Level 3: Ribuan &amp; Perkalian Dasar</option>
+            </select>
+            <div class="level-pills" role="group" aria-label="Pilih level cepat">
+              <button type="button" class="level-pill is-active" data-level="1">Lv 1 · Puluhan</button>
+              <button type="button" class="level-pill" data-level="2">Lv 2 · Ratusan</button>
+              <button type="button" class="level-pill" data-level="3">Lv 3 · Ribuan &amp; ×</button>
+            </div>
+          </div>
+        </div>
+        <div class="adaptive-strip">
+          <button id="adaptive-toggle" type="button" class="adaptive-toggle" aria-pressed="true">
+            <span aria-hidden="true">✨</span>
+            <span id="adaptive-toggle-label">Mode Adaptif: Aktif</span>
+          </button>
+          <span id="adaptive-progress-text" class="adaptive-progress-text">
+            Mulai dari Level 1 · 2 sesi lancar untuk naik level!
+          </span>
+        </div>
+      </div>
+
+      <!-- Shared Unlock Reward Card (muncul saat salah satu mode selesai!) -->
+      <div id="math-unlock-card" class="unlock-card" role="status" aria-live="polite" hidden>
+        <div class="unlock-emoji" aria-hidden="true">🏆</div>
+        <div class="unlock-copy">
+          <h3 id="unlock-title" class="unlock-title">Hebat! Misi Detektif Terbuka!</h3>
+          <p id="unlock-subtitle" class="unlock-subtitle"></p>
+          <p id="unlock-adaptive-note" class="unlock-adaptive-note" hidden></p>
+        </div>
+        <div class="unlock-buttons">
+          <button id="btn-open-detective" type="button" class="btn btn-detective btn-lg">
+            <span aria-hidden="true">🔍</span> Buka Misi Detektif (5 Ronde)
+          </button>
+          <button id="btn-apply-adaptive" type="button" class="btn btn-clue" hidden></button>
+          <button id="btn-new-after-win" type="button" class="btn btn-secondary">
+            <span aria-hidden="true">🔁</span> Main Lagi Mode Ini
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================== PANEL 1: KUMON SPRINT ==================== -->
+      <div id="panel-sprint" role="tabpanel" aria-labelledby="tab-sprint" class="mode-panel">
+        <div class="stats-bar">
+          <div class="stat-card stat-timer">
+            <span class="stat-label">Waktu</span>
+            <output id="stopwatch-display" class="stat-value" aria-live="off">00:00</output>
+          </div>
+
+          <div class="stat-card stat-best">
+            <span class="stat-label">Rekor Level</span>
+            <span id="best-time-display" class="stat-value">--:--</span>
+          </div>
+
+          <div class="stat-card stat-progress">
+            <div class="progress-head">
+              <span class="stat-label">Benar</span>
+              <span id="progress-count" class="stat-value-sm">0 / 20</span>
+            </div>
+            <progress id="math-progress" class="progress-bar" max="20" value="0">0 dari 20 benar</progress>
+          </div>
+        </div>
+
+        <div class="math-intro">
+          <h3 id="math-heading" class="section-title" tabindex="-1">Kumon Sprint · 20 Soal</h3>
+          <p class="section-hint">Ketik angka untuk mulai waktu. Tekan <kbd>Enter</kbd> untuk lanjut.</p>
+        </div>
+
+        <details class="guide-box">
+          <summary class="guide-summary">💡 Contoh Cara Kerjakan Kumon Sprint</summary>
+          <div class="guide-body">
+            <div class="guide-grid">
+              <div class="guide-card">
+                <p class="guide-card-title">1. Tambah Menyimpan</p>
+                <div class="math-demo">
+                  <span class="demo-carry">¹</span>
+                  <div>37</div>
+                  <div>+ 25</div>
+                  <div class="demo-line">62</div>
+                </div>
+                <p class="guide-note">7 + 5 = <b>12</b> → tulis <b>2</b>, simpan <b>1</b> di puluhan. 1 + 3 + 2 = <b>6</b>.</p>
+              </div>
+              <div class="guide-card">
+                <p class="guide-card-title">2. Kurang Meminjam</p>
+                <div class="math-demo">
+                  <span class="demo-carry">⁴ ¹²</span>
+                  <div>52</div>
+                  <div>− 18</div>
+                  <div class="demo-line">34</div>
+                </div>
+                <p class="guide-note">2 tak cukup dikurang 8 → pinjam <b>10</b> jadi <b>12 − 8 = 4</b>. Sisa puluhan <b>4 − 1 = 3</b>.</p>
+              </div>
+              <div class="guide-card">
+                <p class="guide-card-title">3. Perkalian &amp; Warna</p>
+                <p class="guide-note"><b>4 × 3</b> artinya <b>3 + 3 + 3 + 3 = 12</b>.</p>
+                <p class="guide-note">Tekan <b>Periksa Jawaban</b>: kotak <span class="badge-ok">✓ Hijau</span> terkunci benar, kotak <span class="badge-err">✗ Merah</span> silakan perbaiki.</p>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <div id="math-status-banner" class="status-banner" role="status" aria-live="polite" hidden></div>
+
+        <form id="math-form" aria-labelledby="math-heading" novalidate>
+          <div id="math-groups-container" class="math-groups"></div>
+
+          <div id="math-action-bar" class="action-bar">
+            <button id="btn-check-math" type="submit" class="btn btn-primary btn-lg">
+              <span aria-hidden="true">✅</span> Periksa Jawaban
+            </button>
+            <button id="btn-reset-math" type="button" class="btn btn-secondary">
+              <span aria-hidden="true">🔄</span> Acak Soal Baru
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- ==================== PANEL 2: TANTANGAN BAR MODEL ==================== -->
+      <div id="panel-barmodel" role="tabpanel" aria-labelledby="tab-barmodel" class="mode-panel" hidden>
+        <div class="stats-bar bm-stats">
+          <div class="stat-card stat-round">
+            <span class="stat-label">Mode</span>
+            <span class="stat-value stat-value-mode">Singapore Math</span>
+          </div>
+
+          <div class="stat-card stat-best">
+            <span class="stat-label">Level</span>
+            <span id="bm-level-badge" class="stat-value">Level 1</span>
+          </div>
+
+          <div class="stat-card stat-progress">
+            <div class="progress-head">
+              <span class="stat-label">Selesai</span>
+              <span id="bm-progress-count" class="stat-value-sm">0 / 5</span>
+            </div>
+            <progress id="bm-progress" class="progress-bar" max="5" value="0">0 dari 5 benar</progress>
+          </div>
+        </div>
+
+        <div class="math-intro">
+          <h3 id="bm-heading" class="section-title" tabindex="-1">Tantangan Bar Model</h3>
+          <p class="section-hint">Baca cerita, lihat kotak diagram, lalu isi bagian yang kosong.</p>
+        </div>
+
+        <details class="guide-box">
+          <summary class="guide-summary">💡 Contoh Cara Membaca Bar Model</summary>
+          <div class="guide-body">
+            <div class="guide-grid">
+              <div class="guide-card">
+                <p class="guide-card-title">1. Bagian &amp; Total</p>
+                <div class="mini-bm">
+                  <div class="mini-bm-top">Total = <b>?</b></div>
+                  <div class="mini-bm-row">
+                    <span class="mini-a">12</span>
+                    <span class="mini-b">8</span>
+                  </div>
+                </div>
+                <p class="guide-note">Cari <b>Total</b> → <b>dijumlah</b>: 12 + 8 = <b>20</b>.<br>Cari <b>1 bagian kosong</b> → <b>dikurang</b>: 20 − 12 = <b>8</b>.</p>
+              </div>
+              <div class="guide-card">
+                <p class="guide-card-title">2. Perbandingan (Selisih)</p>
+                <div class="mini-bm">
+                  <div class="mini-cmp-line"><span>A</span><span class="mini-full">15</span></div>
+                  <div class="mini-cmp-line"><span>B</span><span class="mini-part">10</span><span class="mini-gap">?</span></div>
+                </div>
+                <p class="guide-note">Kotak putus-putus = <b>selisih</b>: 15 − 10 = <b>5</b>.<br>Kalau A yang kosong → 10 + 5 = <b>15</b>.</p>
+              </div>
+              <div class="guide-card">
+                <p class="guide-card-title">3. Kelompok Sama Besar</p>
+                <div class="mini-bm">
+                  <div class="mini-eq"><span>4</span><span>4</span><span>4</span></div>
+                </div>
+                <p class="guide-note">Ada 3 kotak sama isi 4 → <b>dikali</b>: 3 × 4 = <b>12</b>.</p>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <div id="bm-status-banner" class="status-banner" role="status" aria-live="polite" hidden></div>
+
+        <form id="bm-form" aria-labelledby="bm-heading" novalidate>
+          <div id="bm-list" class="bm-list"></div>
+
+          <div id="bm-action-bar" class="action-bar">
+            <button id="btn-check-bm" type="submit" class="btn btn-primary btn-lg">
+              <span aria-hidden="true">✅</span> Periksa Bar Model
+            </button>
+            <button id="btn-reset-bm" type="button" class="btn btn-secondary">
+              <span aria-hidden="true">🔄</span> Soal Cerita Baru
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- ==================== PANEL 3: ARENA TEKA-TEKI ==================== -->
+      <div id="panel-puzzle" role="tabpanel" aria-labelledby="tab-puzzle" class="mode-panel" hidden>
+        <div class="puzzle-toolbar">
+          <div class="puzzle-switch-group" role="group" aria-label="Pilih jenis teka-teki">
+            <button type="button" class="toggle-chip is-active" data-puzzle-kind="sudoku">
+              Mini Sudoku
+            </button>
+            <button type="button" class="toggle-chip" data-puzzle-kind="kenken">
+              KenKen
+            </button>
+          </div>
+
+          <div class="puzzle-switch-group" role="group" aria-label="Pilih ukuran papan">
+            <button type="button" class="toggle-chip is-active" data-puzzle-size="4">
+              4 × 4
+            </button>
+            <button type="button" class="toggle-chip" data-puzzle-size="6">
+              6 × 6
+            </button>
+          </div>
+        </div>
+
+        <div class="math-intro">
+          <h3 id="puzzle-heading" class="section-title" tabindex="-1">Mini Sudoku 4×4</h3>
+          <p id="puzzle-hint" class="section-hint">Isi angka 1–4 tanpa kembar di baris, kolom, dan kotak 2×2.</p>
+        </div>
+
+        <details class="guide-box">
+          <summary class="guide-summary">💡 Contoh Cara Main Sudoku &amp; KenKen</summary>
+          <div class="guide-body">
+            <div class="guide-grid">
+              <div class="guide-card">
+                <p class="guide-card-title">1. Mini Sudoku (4×4 &amp; 6×6)</p>
+                <div class="mini-sud">
+                  <span>1</span><span>2</span><span class="hi">3</span><span>4</span>
+                </div>
+                <p class="guide-note">Lihat angka yang sudah ada di <b>baris, kolom, &amp; kotak tebal</b>. Jika sudah ada 1, 2, 4 berarti kotak kosong pasti <b>3</b>!</p>
+              </div>
+              <div class="guide-card">
+                <p class="guide-card-title">2. Cara Baca Target KenKen</p>
+                <ul class="guide-list">
+                  <li><b>5+</b> → isi angka yang jika <b>ditambah</b> = 5 (mis. 2 &amp; 3).</li>
+                  <li><b>2−</b> → <b>selisih</b> angka besar − kecil = 2 (mis. 4 &amp; 2).</li>
+                  <li><b>6×</b> → <b>dikali</b> = 6 (mis. 2 &amp; 3).</li>
+                  <li><b>2÷</b> → <b>dibagi</b> = 2 (mis. 4 &amp; 2).</li>
+                </ul>
+              </div>
+              <div class="guide-card">
+                <p class="guide-card-title">3. Cara Isi di HP/Tablet</p>
+                <p class="guide-note">1. Ketuk kotak kosong sampai berbingkai <b>jingga</b>.<br>2. Tekan angka di papan tombol (atau keyboard).<br>3. Kalau muncul <span class="badge-err">merah</span>, artinya ada angka kembar atau hitungan belum pas!</p>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <div id="puzzle-status-banner" class="status-banner is-info" role="status" aria-live="polite">
+          Pilih kotak lalu tekan angka pada papan di bawah.
+        </div>
+
+        <div class="puzzle-layout">
+          <div id="puzzle-board-wrap" class="puzzle-board-wrap">
+            <div id="puzzle-board" class="puzzle-board" role="grid" aria-label="Papan teka-teki"></div>
+          </div>
+
+          <div class="puzzle-side">
+            <div class="puzzle-progress-card">
+              <span class="stat-label">Terisi</span>
+              <span id="puzzle-filled-count" class="stat-value">0 / 16</span>
+            </div>
+
+            <div id="puzzle-numpad" class="numpad" role="group" aria-label="Tombol angka"></div>
+
+            <div class="puzzle-actions">
+              <button id="btn-check-puzzle" type="button" class="btn btn-primary">
+                <span aria-hidden="true">✅</span> Cek Jawaban
+              </button>
+              <button id="btn-new-puzzle" type="button" class="btn btn-secondary">
+                <span aria-hidden="true">🔄</span> Puzzle Baru
+              </button>
+              <button id="btn-clear-puzzle" type="button" class="btn btn-secondary">
+                <span aria-hidden="true">🧹</span> Hapus Isian
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: MISI DETEKTIF ==================== -->
+    <section id="view-detective" class="view" aria-labelledby="detective-heading" hidden>
+      <div class="stats-bar detective-stats">
+        <div class="stat-card stat-round">
+          <span class="stat-label">Ronde</span>
+          <span id="det-round-display" class="stat-value">1 / 5</span>
+        </div>
+
+        <div class="stat-card stat-score">
+          <span class="stat-label">Skor Kamu</span>
+          <span id="det-score-display" class="stat-value">0</span>
+        </div>
+
+        <div class="stat-card stat-potential">
+          <span class="stat-label">Hadiah Ronde Ini</span>
+          <span id="det-potential-display" class="stat-value">100 poin</span>
+        </div>
+      </div>
+
+      <article class="case-card">
+        <div class="case-meta">
+          <span id="det-category-badge" class="category-badge">Sains</span>
+          <span id="det-clue-counter" class="clue-counter">Petunjuk 1 dari 3</span>
+        </div>
+
+        <h2 id="detective-heading" class="case-title" tabindex="-1">Misteri Siapakah Aku?</h2>
+
+        <ol id="det-clues-list" class="clues-list" aria-label="Daftar petunjuk"></ol>
+
+        <div class="clue-controls">
+          <button id="btn-next-clue" type="button" class="btn btn-clue">
+            <span aria-hidden="true">💡</span> Minta Petunjuk Berikutnya (-25 poin)
+          </button>
+        </div>
+
+        <fieldset id="det-options-fieldset" class="options-fieldset">
+          <legend class="visually-hidden">Pilih satu jawaban yang paling tepat</legend>
+          <div id="det-options-grid" class="options-grid"></div>
+        </fieldset>
+
+        <div id="det-feedback-box" class="feedback-box" role="status" aria-live="polite" hidden>
+          <div id="det-feedback-header" class="feedback-header"></div>
+          <div class="fact-box">
+            <p class="fact-label"><span aria-hidden="true">✨</span> Tahukah Kamu?</p>
+            <p id="det-fact-text" class="fact-text"></p>
+          </div>
+          <div class="next-round-wrap">
+            <button id="btn-next-round" type="button" class="btn btn-detective btn-lg">
+              Ronde Berikutnya →
+            </button>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== VIEW 3: HASIL AKHIR ==================== -->
+    <section id="view-summary" class="view" aria-labelledby="summary-heading" hidden>
+      <div class="summary-card">
+        <div class="summary-trophy" id="summary-trophy" aria-hidden="true">🎖️</div>
+        <h2 id="summary-heading" class="summary-title" tabindex="-1">Misi Detektif Selesai!</h2>
+        <p id="summary-rank" class="summary-rank">Detektif Super</p>
+
+        <div class="summary-metrics">
+          <div class="metric-tile metric-score">
+            <span class="metric-label">Total Skor</span>
+            <span id="summary-score" class="metric-value">0 / 500</span>
+          </div>
+          <div class="metric-tile metric-correct">
+            <span class="metric-label">Tebakan Benar</span>
+            <span id="summary-correct" class="metric-value">0 / 5</span>
+          </div>
+          <div class="metric-tile metric-time">
+            <span class="metric-label">Hadiah Dari</span>
+            <span id="summary-unlock-source" class="metric-value">Kumon Sprint</span>
+          </div>
+          <div class="metric-tile metric-best">
+            <span class="metric-label">Rekor Skor Detektif</span>
+            <span id="summary-best-score" class="metric-value">0</span>
+          </div>
+        </div>
+
+        <div class="summary-recap">
+          <h3 class="recap-title">Catatan Kasus</h3>
+          <ul id="summary-recap-list" class="recap-list"></ul>
+        </div>
+
+        <div class="summary-actions">
+          <button id="btn-play-again" type="button" class="btn btn-primary btn-lg">
+            <span aria-hidden="true">🎯</span> Latihan Matematika Baru
+          </button>
+          <button id="btn-open-report-summary" type="button" class="btn btn-detective">
+            <span aria-hidden="true">📊</span> Lihat Grafik Perkembangan
+          </button>
+          <button id="btn-view-math-sheet" type="button" class="btn btn-secondary">
+            <span aria-hidden="true">📋</span> Kembali ke Latihan
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: RAPOR & GRAFIK PERKEMBANGAN ==================== -->
+    <section id="view-report" class="view" aria-labelledby="report-heading" hidden>
+      <div class="math-intro">
+        <h2 id="report-heading" class="section-title" tabindex="-1">📊 Rapor &amp; Grafik Perkembangan</h2>
+        <p class="section-hint">Pantau kecepatan hitung, skor detektif, dan konsistensi latihan harian.</p>
+      </div>
+      <div id="report-content"></div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>Belajar cepat, logika tajam, hati senang.</p>
+  </footer>
+
+  <script defer src="mysteries.js"></script>
+  <script defer src="bar-models.js"></script>
+  <script defer src="puzzles.js"></script>
+  <script defer src="progress.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>
