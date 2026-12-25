@@ -7,7 +7,8 @@
     recentMysteries: 'kdp_recent_mysteries',
     soundEnabled: 'kdp_sound_enabled',
     selectedLevel: 'kdp_math_level',
-    adaptiveState: 'kdp_adaptive_v1'
+    adaptiveState: 'kdp_adaptive_v1',
+    typeFromRight: 'kdp_type_from_right'
   };
 
   const LEVEL_NAMES = {
@@ -51,14 +52,15 @@
     timerIntervalId: null,
     sprintCompleted: false,
     sprintMistakes: 0,
+    typeFromRight: loadJSON(STORAGE_KEYS.typeFromRight, true),
 
     // Bar Model
     barModels: [],
     barCompleted: false,
     bmMistakes: 0,
 
-    // Puzzle Arena
-    puzzleKind: 'sudoku', // 'sudoku' | 'kenken'
+    // Puzzle Arena (KenKen)
+    puzzleKind: 'kenken',
     puzzleSize: 4, // 4 | 6
     puzzle: null,
     selectedCell: null, // [r, c]
@@ -85,11 +87,15 @@
     soundToggle: document.getElementById('sound-toggle'),
     navMath: document.getElementById('nav-math'),
     navDetective: document.getElementById('nav-detective'),
+    navRoom: document.getElementById('nav-room'),
     navReport: document.getElementById('nav-report'),
 
     viewMath: document.getElementById('view-math'),
     viewDetective: document.getElementById('view-detective'),
     viewSummary: document.getElementById('view-summary'),
+    viewRoom: document.getElementById('view-room'),
+    roomHeading: document.getElementById('room-heading'),
+    roomContent: document.getElementById('room-content'),
     viewReport: document.getElementById('view-report'),
     reportHeading: document.getElementById('report-heading'),
     reportContent: document.getElementById('report-content'),
@@ -126,6 +132,8 @@
     mathGroupsContainer: document.getElementById('math-groups-container'),
     mathActionBar: document.getElementById('math-action-bar'),
     btnResetMath: document.getElementById('btn-reset-math'),
+    rtlTypeToggle: document.getElementById('rtl-type-toggle'),
+    rtlToggleText: document.getElementById('rtl-toggle-text'),
 
     // Bar Model
     bmLevelBadge: document.getElementById('bm-level-badge'),
@@ -137,8 +145,7 @@
     bmActionBar: document.getElementById('bm-action-bar'),
     btnResetBm: document.getElementById('btn-reset-bm'),
 
-    // Puzzle Arena
-    puzzleKindBtns: Array.from(document.querySelectorAll('[data-puzzle-kind]')),
+    // Puzzle Arena (KenKen)
     puzzleSizeBtns: Array.from(document.querySelectorAll('[data-puzzle-size]')),
     puzzleHeading: document.getElementById('puzzle-heading'),
     puzzleHint: document.getElementById('puzzle-hint'),
@@ -154,15 +161,15 @@
     // Header rewards & profile
     headerStreak: document.getElementById('header-streak'),
     headerStars: document.getElementById('header-stars'),
+    headerCoins: document.getElementById('header-coins'),
     profileBtn: document.getElementById('profile-btn'),
-    profileBtnEmoji: document.getElementById('profile-btn-emoji'),
+    profileBtnAvatar: document.getElementById('profile-btn-avatar'),
     profileBtnName: document.getElementById('profile-btn-name'),
     badgeToast: document.getElementById('badge-toast'),
     profileDialog: document.getElementById('profile-dialog'),
-    profileForm: document.getElementById('profile-form'),
     profileCloseBtn: document.getElementById('profile-close-btn'),
-    profileNameInput: document.getElementById('profile-name-input'),
-    avatarGrid: document.getElementById('avatar-grid'),
+    profileSaveBtn: document.getElementById('profile-save-btn'),
+    avatarStudioRoot: document.getElementById('avatar-studio-root'),
 
     // Detective
     detectiveHeading: document.getElementById('detective-heading'),
@@ -533,19 +540,40 @@
     }
   }
 
+  function renderRoomSceneView() {
+    if (!window.RoomStudio || !el.roomContent) return;
+    window.RoomStudio.renderRoomView(el.roomContent, {
+      onOpenAvatar: () => openProfileDialog(false),
+      onUpdate: (kind) => {
+        if (kind === 'buy') {
+          playSound('win');
+          launchConfetti();
+        } else if (kind === 'wrong') {
+          playSound('wrong');
+        } else {
+          playSound('tap');
+        }
+        refreshHeaderStatus();
+      }
+    });
+  }
+
   function switchView(viewName) {
     if (window.RewardsEngine) window.RewardsEngine.stopSpeaking();
     el.viewMath.hidden = viewName !== 'math';
     el.viewDetective.hidden = viewName !== 'detective';
     el.viewSummary.hidden = viewName !== 'summary';
+    el.viewRoom.hidden = viewName !== 'room';
     el.viewReport.hidden = viewName !== 'report';
 
     el.navMath.classList.toggle('is-active', viewName === 'math');
     el.navDetective.classList.toggle('is-detective-active', viewName === 'detective' || viewName === 'summary');
+    el.navRoom.classList.toggle('is-room-active', viewName === 'room');
     el.navReport.classList.toggle('is-report-active', viewName === 'report');
 
     el.navMath.removeAttribute('aria-current');
     el.navDetective.removeAttribute('aria-current');
+    el.navRoom.removeAttribute('aria-current');
     el.navReport.removeAttribute('aria-current');
 
     if (viewName === 'math') {
@@ -554,6 +582,10 @@
     } else if (viewName === 'detective') {
       el.navDetective.setAttribute('aria-current', 'step');
       document.title = `Ronde ${state.roundIndex + 1} Misi Detektif | Kumon & Detektif Pintar`;
+    } else if (viewName === 'room') {
+      el.navRoom.setAttribute('aria-current', 'step');
+      document.title = 'Rumahku | Kumon & Detektif Pintar';
+      renderRoomSceneView();
     } else if (viewName === 'report') {
       el.navReport.setAttribute('aria-current', 'step');
       document.title = 'Rapor & Grafik | Kumon & Detektif Pintar';
@@ -1012,24 +1044,43 @@
       group.items.forEach(() => {
         const q = state.questions[globalIndex];
         const row = document.createElement('div');
-        row.className = 'q-row';
+        row.className = 'q-row q-stack-card';
+
+        const cardTop = document.createElement('div');
+        cardTop.className = 'q-card-top';
 
         const num = document.createElement('span');
         num.className = 'q-num';
         num.textContent = String(q.index + 1);
         num.setAttribute('aria-hidden', 'true');
 
+        const status = document.createElement('span');
+        status.className = 'q-status';
+        status.setAttribute('aria-hidden', 'true');
+
+        cardTop.append(num, status);
+
         const label = document.createElement('label');
-        label.className = 'q-label';
+        label.className = 'q-label q-stack-expr';
         const inputId = `q-input-${q.index}`;
         label.setAttribute('for', inputId);
-        label.textContent = `${q.a} ${formatOpSymbol(q.op)} ${q.b} =`;
+        label.innerHTML = `
+          <span class="q-top-num">${q.a}</span>
+          <span class="q-bot-row">
+            <span class="q-op-sign">${formatOpSymbol(q.op)}</span>
+            <span class="q-bot-num">${q.b}</span>
+          </span>
+        `;
+
+        const divider = document.createElement('div');
+        divider.className = 'q-stack-line';
+        divider.setAttribute('aria-hidden', 'true');
 
         const input = document.createElement('input');
         input.type = 'text';
         input.id = inputId;
         input.name = `q-${q.index}`;
-        input.className = 'q-input';
+        input.className = 'q-input q-stack-input';
         input.inputMode = 'numeric';
         input.autocomplete = 'off';
         input.setAttribute('autocorrect', 'off');
@@ -1039,21 +1090,49 @@
         input.enterKeyHint = q.index === state.questions.length - 1 ? 'done' : 'next';
         input.setAttribute('aria-label', `Soal nomor ${q.index + 1}: ${q.a} ${formatOpWord(q.op)} ${q.b}`);
 
-        const status = document.createElement('span');
-        status.className = 'q-status';
-        status.setAttribute('aria-hidden', 'true');
-
-        input.addEventListener('input', () => {
-          if (q.locked) return;
-          const cleaned = input.value.replace(/[^\d]/g, '');
-          if (input.value !== cleaned) input.value = cleaned;
-          if (cleaned.length > 0 && !state.timerStarted) startStopwatch();
+        function clearWrongState() {
           if (q.status === 'wrong') {
             q.status = 'idle';
             row.classList.remove('is-wrong');
             input.removeAttribute('aria-invalid');
             status.textContent = '';
           }
+        }
+
+        // Mode ketik bersusun dari KANAN ke KIRI (Satuan -> Puluhan -> Ratusan)
+        // Menggunakan beforeinput agar bekerja mulus di keyboard fisik & HP/tablet!
+        input.addEventListener('beforeinput', (e) => {
+          if (!state.typeFromRight || q.locked) return;
+          if (e.isComposing) return;
+
+          if (e.inputType === 'insertText' && typeof e.data === 'string' && /^\d+$/.test(e.data)) {
+            e.preventDefault();
+            const isAllSelected = input.selectionStart === 0 && input.selectionEnd === input.value.length && input.value.length > 0;
+            const cur = isAllSelected ? '' : input.value;
+            // Prepend digit(s) to the LEFT so the ones digit stays anchored on the right!
+            const next = (e.data + cur).slice(-input.maxLength);
+            input.value = next;
+            try { input.setSelectionRange(0, 0); } catch {}
+            if (next.length > 0 && !state.timerStarted) startStopwatch();
+            clearWrongState();
+            return;
+          }
+
+          if (e.inputType === 'deleteContentBackward') {
+            e.preventDefault();
+            const isAllSelected = input.selectionStart === 0 && input.selectionEnd === input.value.length && input.value.length > 0;
+            input.value = isAllSelected ? '' : input.value.slice(1);
+            try { input.setSelectionRange(0, 0); } catch {}
+            clearWrongState();
+          }
+        });
+
+        input.addEventListener('input', () => {
+          if (q.locked) return;
+          const cleaned = input.value.replace(/[^\d]/g, '');
+          if (input.value !== cleaned) input.value = cleaned;
+          if (cleaned.length > 0 && !state.timerStarted) startStopwatch();
+          clearWrongState();
         });
 
         input.addEventListener('keydown', (e) => {
@@ -1064,7 +1143,7 @@
           }
         });
 
-        row.append(num, label, input, status);
+        row.append(cardTop, label, divider, input);
         list.appendChild(row);
         globalIndex++;
       });
@@ -1179,7 +1258,10 @@
         });
       }
       const adaptiveRec = evaluateAdaptive('sprint', state.sprintMistakes, elapsedSec);
-      grantSessionReward();
+      const sprintCoins = 30
+        + (state.sprintMistakes === 0 ? 20 : state.sprintMistakes <= 2 ? 10 : 0)
+        + (isNewRecord ? 15 : 0);
+      grantSessionReward(sprintCoins);
       setBanner(el.mathStatusBanner, '', 'info');
       el.mathActionBar.hidden = true;
       unlockDetective(
@@ -1226,7 +1308,7 @@
     }
   }
 
-  // ==================== HEADER STATUS, AVATAR, STARS & BADGES ====================
+  // ==================== HEADER STATUS, AVATAR, COINS, STARS & BADGES ====================
   function refreshHeaderStatus() {
     if (!window.RewardsEngine) return;
     const profile = window.RewardsEngine.getProfile();
@@ -1234,10 +1316,16 @@
     const streak = window.RewardsEngine.computeStreak(history);
     const stars = window.RewardsEngine.getStarsInfo();
 
-    el.profileBtnEmoji.textContent = profile.emoji;
-    el.profileBtnName.textContent = profile.name || 'Profil';
+    if (el.profileBtnAvatar && window.AvatarStudio) {
+      el.profileBtnAvatar.innerHTML = window.AvatarStudio.renderSVG(null, 28);
+    }
+    el.profileBtnName.textContent = profile.name || 'Avatar';
     el.headerStreak.textContent = `🔥 ${streak}`;
     el.headerStars.textContent = `⭐ ${stars.available}`;
+    if (el.headerCoins && window.AvatarStudio) {
+      const coins = window.AvatarStudio.getCoinsInfo();
+      el.headerCoins.textContent = `🪙 ${coins.balance}`;
+    }
   }
   window.__refreshHeaderStatus = refreshHeaderStatus;
 
@@ -1252,26 +1340,50 @@
     }, 3800);
   }
 
-  function grantSessionReward() {
+  function grantSessionReward(coinsEarned = 25) {
     if (!window.RewardsEngine) return;
     window.RewardsEngine.awardStar(1);
+    if (window.AvatarStudio) {
+      window.AvatarStudio.awardCoins(coinsEarned);
+    }
     const history = window.ProgressTracker ? window.ProgressTracker.getHistory() : [];
     const newBadges = window.RewardsEngine.checkNewBadges(history);
     refreshHeaderStatus();
     if (newBadges.length > 0) {
       const b = newBadges[0];
-      showBadgeToast(`🏅 Lencana Baru: ${b.emoji} ${b.title}! (+1 ⭐)`);
+      showBadgeToast(`🏅 ${b.emoji} ${b.title}! +${coinsEarned} 🪙 · +1 ⭐`);
     } else {
-      showBadgeToast('⭐ +1 Bintang untuk Kupon Hadiah!');
+      showBadgeToast(`🎉 Hebat! +${coinsEarned} 🪙 Koin & +1 ⭐ Bintang!`);
     }
   }
 
-  function openProfileDialog() {
-    if (!window.RewardsEngine || !el.profileDialog) return;
-    const profile = window.RewardsEngine.getProfile();
-    state.pendingAvatarId = profile.avatarId;
-    el.profileNameInput.value = profile.name;
-    renderAvatarGrid();
+  function openProfileDialog(onboarding = false) {
+    if (!el.profileDialog || !window.AvatarStudio) return;
+    if (el.profileSaveBtn) {
+      el.profileSaveBtn.textContent = onboarding ? '🚀 Mulai Belajar!' : 'Simpan & Tutup';
+    }
+    window.AvatarStudio.renderStudio(el.avatarStudioRoot, {
+      onboarding,
+      getName: () => (window.RewardsEngine ? window.RewardsEngine.getProfile().name : ''),
+      onNameChange: (val) => {
+        if (window.RewardsEngine) {
+          const cur = window.RewardsEngine.getProfile();
+          window.RewardsEngine.setProfile(cur.avatarId, val);
+          refreshHeaderStatus();
+        }
+      },
+      onUpdate: (kind) => {
+        if (kind === 'buy') {
+          playSound('win');
+          launchConfetti();
+        } else if (kind === 'wrong') {
+          playSound('wrong');
+        } else {
+          playSound('tap');
+        }
+        refreshHeaderStatus();
+      }
+    });
     if (typeof el.profileDialog.showModal === 'function') {
       el.profileDialog.showModal();
     } else {
@@ -1279,24 +1391,26 @@
     }
   }
 
-  function renderAvatarGrid() {
-    if (!window.RewardsEngine || !el.avatarGrid) return;
-    el.avatarGrid.innerHTML = '';
-    window.RewardsEngine.AVATARS.forEach((av) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `avatar-option ${av.id === state.pendingAvatarId ? 'is-selected' : ''}`;
-      btn.innerHTML = `
-        <span class="avatar-option-emoji" aria-hidden="true">${av.emoji}</span>
-        <span>${av.label}</span>
-      `;
-      btn.addEventListener('click', () => {
-        state.pendingAvatarId = av.id;
-        renderAvatarGrid();
-        playSound('tap');
-      });
-      el.avatarGrid.appendChild(btn);
-    });
+  function closeProfileDialog() {
+    if (!el.profileDialog) return;
+    if (window.AvatarStudio) {
+      window.AvatarStudio.markOnboarded();
+      if (typeof window.AvatarStudio.clearPreview === 'function') {
+        window.AvatarStudio.clearPreview();
+      }
+    }
+    if (el.profileDialog.open && typeof el.profileDialog.close === 'function') {
+      el.profileDialog.close();
+    } else {
+      el.profileDialog.removeAttribute('open');
+    }
+    refreshHeaderStatus();
+    if (!el.viewReport.hidden && window.ProgressTracker) {
+      window.ProgressTracker.renderReport(el.reportContent, () => switchView('math'));
+    }
+    if (!el.viewRoom.hidden) {
+      renderRoomSceneView();
+    }
   }
 
   // ==================== MODE 2: BAR MODEL (SINGAPORE MATH) ====================
@@ -1453,7 +1567,8 @@
         });
       }
       const adaptiveRec = evaluateAdaptive('barmodel', state.bmMistakes, 0);
-      grantSessionReward();
+      const bmCoins = 25 + (state.bmMistakes === 0 ? 15 : state.bmMistakes <= 1 ? 8 : 0);
+      grantSessionReward(bmCoins);
       setBanner(el.bmStatusBanner, '', 'info');
       el.bmActionBar.hidden = true;
       unlockDetective(
@@ -1475,33 +1590,45 @@
     }
   }
 
-  // ==================== MODE 3: ARENA TEKA-TEKI ====================
+  // ==================== MODE 3: TUBUHKU 3D (ANATOMI MANUSIA) ====================
   function initPuzzleSession() {
+    const anatRoot = document.getElementById('anatomy-root');
+    if (window.AnatomyLab && anatRoot) {
+      window.AnatomyLab.render(anatRoot, {
+        onTap: () => playSound('tap'),
+        onComplete: (kind, score) => {
+          const label = kind === 'quiz' ? `Kuis Anatomi (${score}/5)` : `Eksplorasi ${score} Organ Tubuh`;
+          unlockDetective(
+            `Hebat! ${label} Selesai!`,
+            'Kamu makin pintar merawat tubuhmu. Sekarang Misi Detektif terbuka!',
+            null
+          );
+          if (window.AvatarStudio) {
+            window.AvatarStudio.awardCoins(kind === 'quiz' ? 25 + score * 5 : 30);
+          }
+          if (window.RewardsEngine) {
+            window.RewardsEngine.awardStars(1);
+          }
+          renderProfileBar();
+        }
+      });
+      return;
+    }
     if (!window.PuzzleEngine) return;
     state.puzzleCompleted = false;
     state.selectedCell = null;
     state.puzzleHintsLeft = 2;
     updatePuzzleHintBtn();
 
-    state.puzzle = state.puzzleKind === 'sudoku'
-      ? window.PuzzleEngine.generateSudoku(state.puzzleSize)
-      : window.PuzzleEngine.generateKenKen(state.puzzleSize);
+    state.puzzleKind = 'kenken';
+    state.puzzle = window.PuzzleEngine.generateKenKen(state.puzzleSize);
 
-    el.puzzleKindBtns.forEach((b) =>
-      b.classList.toggle('is-active', b.dataset.puzzleKind === state.puzzleKind)
-    );
     el.puzzleSizeBtns.forEach((b) =>
       b.classList.toggle('is-active', Number(b.dataset.puzzleSize) === state.puzzleSize)
     );
 
-    const isSudoku = state.puzzleKind === 'sudoku';
-    const boxText = state.puzzleSize === 4 ? '2×2' : '2×3';
-    el.puzzleHeading.textContent = isSudoku
-      ? `Mini Sudoku ${state.puzzleSize}×${state.puzzleSize}`
-      : `KenKen ${state.puzzleSize}×${state.puzzleSize}`;
-    el.puzzleHint.textContent = isSudoku
-      ? `Isi angka 1–${state.puzzleSize} tanpa kembar di baris, kolom, dan kotak ${boxText}.`
-      : `Isi angka 1–${state.puzzleSize} tanpa kembar di baris/kolom dan penuhi target di tiap kotak warna.`;
+    el.puzzleHeading.textContent = `KenKen ${state.puzzleSize}×${state.puzzleSize}`;
+    el.puzzleHint.textContent = `Isi angka 1–${state.puzzleSize} tanpa kembar di baris/kolom dan penuhi target di tiap kotak warna.`;
 
     renderNumpad();
     renderPuzzleBoard();
@@ -1705,7 +1832,8 @@
           total: res.totalCells
         });
       }
-      grantSessionReward();
+      const kenkenCoins = (p.size === 6 ? 50 : 30) + (state.puzzleHintsLeft === 2 ? 10 : 0);
+      grantSessionReward(kenkenCoins);
       setBanner(el.puzzleStatusBanner, `🎉 ${label} selesai sempurna!`, 'success');
       unlockDetective(
         label,
@@ -1925,7 +2053,8 @@
         total: ROUNDS_PER_SESSION
       });
     }
-    grantSessionReward();
+    const detCoins = Math.max(10, Math.round(state.score / 10));
+    grantSessionReward(detCoins);
     const rank =
       state.score >= 450 ? { trophy: '👑', label: 'Detektif Master' } :
       state.score >= 350 ? { trophy: '🏆', label: 'Detektif Super' } :
@@ -1980,6 +2109,14 @@
     }
   }
 
+  function updateRtlToggleUI() {
+    if (!el.rtlTypeToggle || !el.rtlToggleText) return;
+    el.rtlTypeToggle.setAttribute('aria-pressed', String(state.typeFromRight));
+    el.rtlToggleText.textContent = state.typeFromRight
+      ? '← Ketik dari Kanan (Satuan dulu)'
+      : '→ Ketik dari Kiri (Biasa)';
+  }
+
   // ==================== EVENT BINDINGS ====================
   el.soundToggle.addEventListener('click', () => {
     state.soundEnabled = !state.soundEnabled;
@@ -1989,6 +2126,10 @@
   });
 
   el.navMath.addEventListener('click', () => switchView('math'));
+  el.navRoom.addEventListener('click', () => {
+    switchView('room');
+    window.setTimeout(() => el.roomHeading.focus(), 100);
+  });
   el.navReport.addEventListener('click', () => {
     switchView('report');
     window.setTimeout(() => el.reportHeading.focus(), 100);
@@ -1996,7 +2137,7 @@
 
   el.navDetective.addEventListener('click', () => {
     if (!state.detectiveUnlocked) {
-      const msg = 'Selesaikan salah satu mode latihan (Kumon Sprint, Bar Model, atau Arena Teka-Teki) untuk membuka Misi Detektif! 🔒';
+      const msg = 'Selesaikan salah satu mode latihan (Kumon Sprint, Bar Model, atau Tubuhku 3D) untuk membuka Misi Detektif! 🔒';
       if (state.activeMode === 'sprint') setBanner(el.mathStatusBanner, msg, 'info');
       else if (state.activeMode === 'barmodel') setBanner(el.bmStatusBanner, msg, 'info');
       else setBanner(el.puzzleStatusBanner, msg, 'info');
@@ -2061,6 +2202,14 @@
     el.mathUnlockCard.hidden = true;
     initSprintSession(true);
   });
+  if (el.rtlTypeToggle) {
+    el.rtlTypeToggle.addEventListener('click', () => {
+      state.typeFromRight = !state.typeFromRight;
+      saveJSON(STORAGE_KEYS.typeFromRight, state.typeFromRight);
+      updateRtlToggleUI();
+      playSound('tap');
+    });
+  }
 
   // Bar Model bindings
   el.bmForm.addEventListener('submit', (e) => {
@@ -2072,14 +2221,7 @@
     initBarModelSession();
   });
 
-  // Puzzle bindings
-  el.puzzleKindBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.puzzleKind = btn.dataset.puzzleKind;
-      el.mathUnlockCard.hidden = true;
-      initPuzzleSession();
-    });
-  });
+  // Puzzle (KenKen) bindings
   el.puzzleSizeBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       state.puzzleSize = Number(btn.dataset.puzzleSize);
@@ -2087,18 +2229,22 @@
       initPuzzleSession();
     });
   });
-  el.btnCheckPuzzle.addEventListener('click', () => {
-    if (!state.puzzle) return;
-    updatePuzzleValidation(true);
-    const res = window.PuzzleEngine.validate(state.puzzle);
-    if (!res.isSolved) playSound('wrong');
-  });
-  el.btnPuzzleHint.addEventListener('click', applyPuzzleHint);
-  el.btnNewPuzzle.addEventListener('click', () => {
-    el.mathUnlockCard.hidden = true;
-    initPuzzleSession();
-  });
-  el.btnClearPuzzle.addEventListener('click', clearPuzzleUserInputs);
+  if (el.btnCheckPuzzle) {
+    el.btnCheckPuzzle.addEventListener('click', () => {
+      if (!state.puzzle) return;
+      updatePuzzleValidation(true);
+      const res = window.PuzzleEngine.validate(state.puzzle);
+      if (!res.isSolved) playSound('wrong');
+    });
+  }
+  if (el.btnPuzzleHint) el.btnPuzzleHint.addEventListener('click', applyPuzzleHint);
+  if (el.btnNewPuzzle) {
+    el.btnNewPuzzle.addEventListener('click', () => {
+      el.mathUnlockCard.hidden = true;
+      initPuzzleSession();
+    });
+  }
+  if (el.btnClearPuzzle) el.btnClearPuzzle.addEventListener('click', clearPuzzleUserInputs);
 
   // Keyboard support for Arena Teka-Teki
   document.addEventListener('keydown', (e) => {
@@ -2137,28 +2283,20 @@
     }
   });
 
-  // Profile & Speech bindings
-  el.profileBtn.addEventListener('click', openProfileDialog);
-  el.profileCloseBtn.addEventListener('click', () => {
-    if (el.profileDialog.open && typeof el.profileDialog.close === 'function') {
-      el.profileDialog.close();
-    } else {
-      el.profileDialog.removeAttribute('open');
-    }
-  });
-  el.profileForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (window.RewardsEngine) {
-      window.RewardsEngine.setProfile(state.pendingAvatarId, el.profileNameInput.value);
-      refreshHeaderStatus();
-      showBadgeToast(`Profil tersimpan: ${window.RewardsEngine.getProfile().emoji} ${window.RewardsEngine.getProfile().displayName}!`);
-    }
-    if (el.profileDialog.open && typeof el.profileDialog.close === 'function') {
-      el.profileDialog.close();
-    } else {
-      el.profileDialog.removeAttribute('open');
-    }
-  });
+  // Profile & Avatar Studio bindings
+  el.profileBtn.addEventListener('click', () => openProfileDialog(false));
+  if (el.headerCoins) {
+    el.headerCoins.addEventListener('click', () => openProfileDialog(false));
+  }
+  el.profileCloseBtn.addEventListener('click', closeProfileDialog);
+  if (el.profileSaveBtn) {
+    el.profileSaveBtn.addEventListener('click', () => {
+      closeProfileDialog();
+      if (window.RewardsEngine) {
+        showBadgeToast(`Avatar tersimpan: ${window.RewardsEngine.getProfile().displayName}!`);
+      }
+    });
+  }
 
   if (el.btnSpeakDetective) {
     if (!window.RewardsEngine || !window.RewardsEngine.supportsSpeech()) {
@@ -2210,9 +2348,15 @@
 
   // ==================== INIT ====================
   updateSoundButton();
+  updateRtlToggleUI();
   refreshHeaderStatus();
   syncLevelUI();
   initSprintSession(false);
   updateNavState();
   loadQuestionsDatabase();
+
+  // First-time visit: ajak anak mengatur penampilan avatar dulu
+  if (window.AvatarStudio && !window.AvatarStudio.hasOnboarded()) {
+    window.setTimeout(() => openProfileDialog(true), 250);
+  }
 })();

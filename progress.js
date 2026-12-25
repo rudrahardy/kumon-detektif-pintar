@@ -33,7 +33,7 @@ window.ProgressTracker = (function () {
   const MODE_META = {
     sprint: { label: 'Kumon Sprint', icon: '⚡', color: '#F97316' },
     barmodel: { label: 'Bar Model', icon: '📊', color: '#0284C7' },
-    puzzle: { label: 'Arena Teka-Teki', icon: '🧩', color: '#8B5CF6' },
+    puzzle: { label: 'Arena KenKen', icon: '🧩', color: '#8B5CF6' },
     detective: { label: 'Misi Detektif', icon: '🔍', color: '#4F46E5' }
   };
 
@@ -399,7 +399,7 @@ window.ProgressTracker = (function () {
       `Total Sesi Selesai: ${history.length}`,
       `Kumon Sprint: ${sprintList.length} sesi` + (bestSprint != null ? ` (Tercepat: ${formatDuration(bestSprint)})` : ''),
       `Bar Model: ${history.filter((e) => e.mode === 'barmodel').length} sesi`,
-      `Arena Teka-Teki: ${history.filter((e) => e.mode === 'puzzle').length} sesi`,
+      `Arena KenKen: ${history.filter((e) => e.mode === 'puzzle').length} sesi`,
       `Misi Detektif: ${detList.length} sesi` + (avgDet != null ? ` (Rata-rata: ${avgDet}/500)` : ''),
       `Semangat terus belajar! 🌟`
     ];
@@ -484,7 +484,7 @@ window.ProgressTracker = (function () {
           <span class="report-empty-emoji" aria-hidden="true">🌱</span>
           <div>
             <h3>Belum Ada Riwayat Latihan</h3>
-            <p>Selesaikan 1 mode matematika (Kumon Sprint, Bar Model, atau Arena Teka-Teki) agar grafik perkembanganmu muncul di sini!</p>
+            <p>Selesaikan 1 mode matematika (Kumon Sprint, Bar Model, atau Arena KenKen) agar grafik perkembanganmu muncul di sini!</p>
           </div>
           <button type="button" class="btn btn-primary" data-report-action="practice">Mulai Latihan</button>
         </div>

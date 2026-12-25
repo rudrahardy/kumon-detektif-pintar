@@ -56,7 +56,7 @@ window.RewardsEngine = (function () {
       id: 'puzzle-pro',
       emoji: '🧩',
       title: 'Ahli Logika',
-      desc: 'Menang Sudoku / KenKen',
+      desc: 'Selesaikan KenKen',
       check: (h) => h.some((e) => e.mode === 'puzzle')
     },
     {
@@ -281,14 +281,19 @@ window.RewardsEngine = (function () {
       </div>
     `).join('');
 
+    const avatarHTML = window.AvatarStudio
+      ? window.AvatarStudio.renderSVG(null, 54)
+      : `<span class="coupon-badge-icon" aria-hidden="true">${escapeHtml(profile.emoji)}</span>`;
+    const coinsBalance = window.AvatarStudio ? window.AvatarStudio.getCoinsInfo().balance : 0;
+
     return `
       <div class="rewards-top-grid">
         <article class="coupon-card ${stars.ready ? 'is-ready' : ''}">
           <div class="coupon-head">
-            <span class="coupon-badge-icon" aria-hidden="true">🎟️</span>
+            <div class="coupon-avatar-wrap">${avatarHTML}</div>
             <div>
-              <h3 class="chart-title">Kupon Hadiah Nyata</h3>
-              <p class="chart-sub">${escapeHtml(profile.emoji)} ${escapeHtml(profile.displayName)} · 🔥 Streak ${streak} hari</p>
+              <h3 class="chart-title">🎟️ Kupon Hadiah Nyata</h3>
+              <p class="chart-sub">${escapeHtml(profile.displayName)} · 🔥 ${streak} hari · 🪙 ${coinsBalance} koin</p>
             </div>
           </div>
 

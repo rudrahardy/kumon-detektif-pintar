@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Kumon & Detektif Pintar — Latihan matematika cepat, Bar Model Singapore Math, Mini Sudoku & KenKen dengan hadiah misi detektif pengetahuan umum.">
+  <meta name="description" content="Kumon & Detektif Pintar — Latihan matematika cepat, Bar Model Singapore Math, dan Arena KenKen dengan hadiah misi detektif dan Studio Avatar.">
   <title>Kumon &amp; Detektif Pintar</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,13 +32,14 @@
       </div>
 
       <div class="header-actions">
-        <div class="status-pills" aria-label="Streak dan bintang">
+        <div class="status-pills" aria-label="Streak, bintang, dan koin">
           <span id="header-streak" class="mini-stat" title="Hari latihan berturut-turut">🔥 0</span>
           <span id="header-stars" class="mini-stat mini-stat-star" title="Bintang untuk kupon hadiah">⭐ 0</span>
+          <button id="header-coins" type="button" class="mini-stat mini-stat-coin" title="Buka Toko Avatar">🪙 0</button>
         </div>
-        <button id="profile-btn" type="button" class="icon-btn profile-btn" aria-label="Pilih avatar dan nama detektif">
-          <span id="profile-btn-emoji" aria-hidden="true">🦊</span>
-          <span id="profile-btn-name" class="profile-btn-name">Profil</span>
+        <button id="profile-btn" type="button" class="icon-btn profile-btn" aria-label="Edit avatar dan toko baju">
+          <span id="profile-btn-avatar" class="profile-btn-avatar" aria-hidden="true"></span>
+          <span id="profile-btn-name" class="profile-btn-name">Avatar</span>
         </button>
         <button id="sound-toggle" type="button" class="icon-btn" aria-pressed="true" aria-label="Suara aktif">
           <span class="sound-icon" aria-hidden="true">🔊</span>
@@ -56,9 +57,13 @@
         <span class="pill-num" aria-hidden="true">🔒</span>
         <span>Detektif</span>
       </button>
+      <button id="nav-room" type="button" class="step-pill">
+        <span class="pill-num" aria-hidden="true">🏠</span>
+        <span>Rumahku</span>
+      </button>
       <button id="nav-report" type="button" class="step-pill">
         <span class="pill-num" aria-hidden="true">📊</span>
-        <span>Rapor &amp; Grafik</span>
+        <span>Rapor</span>
       </button>
     </nav>
   </header>
@@ -90,10 +95,10 @@
 
         <button id="tab-puzzle" type="button" role="tab" class="mode-tab"
                 aria-selected="false" aria-controls="panel-puzzle" tabindex="-1">
-          <span class="tab-emoji" aria-hidden="true">🧩</span>
+          <span class="tab-emoji" aria-hidden="true">🫀</span>
           <span class="tab-copy">
-            <span class="tab-title">Arena Teka-Teki</span>
-            <span class="tab-desc">Sudoku &amp; KenKen</span>
+            <span class="tab-title">Tubuhku 3D</span>
+            <span class="tab-desc">Anatomi &amp; info</span>
           </span>
         </button>
       </div>
@@ -169,9 +174,14 @@
           </div>
         </div>
 
-        <div class="math-intro">
-          <h3 id="math-heading" class="section-title" tabindex="-1">Kumon Sprint · 20 Soal</h3>
-          <p class="section-hint">Ketik angka untuk mulai waktu. Tekan <kbd>Enter</kbd> untuk lanjut.</p>
+        <div class="math-intro sprint-intro">
+          <div>
+            <h3 id="math-heading" class="section-title" tabindex="-1">Kumon Sprint · 20 Soal</h3>
+            <p class="section-hint">Ketik angka untuk mulai waktu. Tekan <kbd>Enter</kbd> untuk lanjut.</p>
+          </div>
+          <button id="rtl-type-toggle" type="button" class="rtl-toggle" aria-pressed="true">
+            <span id="rtl-toggle-text">← Ketik dari Kanan (Satuan dulu)</span>
+          </button>
         </div>
 
         <details class="guide-box">
@@ -300,94 +310,14 @@
         </form>
       </div>
 
-      <!-- ==================== PANEL 3: ARENA TEKA-TEKI ==================== -->
+      <!-- ==================== PANEL 3: TUBUHKU 3D (ANATOMI MANUSIA) ==================== -->
       <div id="panel-puzzle" role="tabpanel" aria-labelledby="tab-puzzle" class="mode-panel" hidden>
-        <div class="puzzle-toolbar">
-          <div class="puzzle-switch-group" role="group" aria-label="Pilih jenis teka-teki">
-            <button type="button" class="toggle-chip is-active" data-puzzle-kind="sudoku">
-              Mini Sudoku
-            </button>
-            <button type="button" class="toggle-chip" data-puzzle-kind="kenken">
-              KenKen
-            </button>
-          </div>
-
-          <div class="puzzle-switch-group" role="group" aria-label="Pilih ukuran papan">
-            <button type="button" class="toggle-chip is-active" data-puzzle-size="4">
-              4 × 4
-            </button>
-            <button type="button" class="toggle-chip" data-puzzle-size="6">
-              6 × 6
-            </button>
-          </div>
-        </div>
-
         <div class="math-intro">
-          <h3 id="puzzle-heading" class="section-title" tabindex="-1">Mini Sudoku 4×4</h3>
-          <p id="puzzle-hint" class="section-hint">Isi angka 1–4 tanpa kembar di baris, kolom, dan kotak 2×2.</p>
+          <h3 id="puzzle-heading" class="section-title" tabindex="-1">Tubuhku 3D · Anatomi Manusia</h3>
+          <p id="puzzle-hint" class="section-hint">Putar model 3D, bedah lapisannya satu per satu, dan kenali cara menjaga organ tubuhmu!</p>
         </div>
-
-        <details class="guide-box">
-          <summary class="guide-summary">💡 Contoh Cara Main Sudoku &amp; KenKen</summary>
-          <div class="guide-body">
-            <div class="guide-grid">
-              <div class="guide-card">
-                <p class="guide-card-title">1. Mini Sudoku (4×4 &amp; 6×6)</p>
-                <div class="mini-sud">
-                  <span>1</span><span>2</span><span class="hi">3</span><span>4</span>
-                </div>
-                <p class="guide-note">Lihat angka yang sudah ada di <b>baris, kolom, &amp; kotak tebal</b>. Jika sudah ada 1, 2, 4 berarti kotak kosong pasti <b>3</b>!</p>
-              </div>
-              <div class="guide-card">
-                <p class="guide-card-title">2. Cara Baca Target KenKen</p>
-                <ul class="guide-list">
-                  <li><b>5+</b> → isi angka yang jika <b>ditambah</b> = 5 (mis. 2 &amp; 3).</li>
-                  <li><b>2−</b> → <b>selisih</b> angka besar − kecil = 2 (mis. 4 &amp; 2).</li>
-                  <li><b>6×</b> → <b>dikali</b> = 6 (mis. 2 &amp; 3).</li>
-                  <li><b>2÷</b> → <b>dibagi</b> = 2 (mis. 4 &amp; 2).</li>
-                </ul>
-              </div>
-              <div class="guide-card">
-                <p class="guide-card-title">3. Cara Isi di HP/Tablet</p>
-                <p class="guide-note">1. Ketuk kotak kosong sampai berbingkai <b>jingga</b>.<br>2. Tekan angka di papan tombol (atau keyboard).<br>3. Kalau muncul <span class="badge-err">merah</span>, artinya ada angka kembar atau hitungan belum pas!</p>
-              </div>
-            </div>
-          </div>
-        </details>
-
-        <div id="puzzle-status-banner" class="status-banner is-info" role="status" aria-live="polite">
-          Pilih kotak lalu tekan angka pada papan di bawah.
-        </div>
-
-        <div class="puzzle-layout">
-          <div id="puzzle-board-wrap" class="puzzle-board-wrap">
-            <div id="puzzle-board" class="puzzle-board" role="grid" aria-label="Papan teka-teki"></div>
-          </div>
-
-          <div class="puzzle-side">
-            <div class="puzzle-progress-card">
-              <span class="stat-label">Terisi</span>
-              <span id="puzzle-filled-count" class="stat-value">0 / 16</span>
-            </div>
-
-            <div id="puzzle-numpad" class="numpad" role="group" aria-label="Tombol angka"></div>
-
-            <div class="puzzle-actions">
-              <button id="btn-check-puzzle" type="button" class="btn btn-primary">
-                <span aria-hidden="true">✅</span> Cek Jawaban
-              </button>
-              <button id="btn-puzzle-hint" type="button" class="btn btn-clue">
-                <span aria-hidden="true">💡</span> Bantu 1 Kotak (2 tersisa)
-              </button>
-              <button id="btn-new-puzzle" type="button" class="btn btn-secondary">
-                <span aria-hidden="true">🔄</span> Puzzle Baru
-              </button>
-              <button id="btn-clear-puzzle" type="button" class="btn btn-secondary">
-                <span aria-hidden="true">🧹</span> Hapus Isian
-              </button>
-            </div>
-          </div>
-        </div>
+        <div id="puzzle-status-banner" class="status-banner" role="status" aria-live="polite" hidden></div>
+        <div id="anatomy-root"></div>
       </div>
     </section>
 
@@ -499,7 +429,16 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW 4: RAPOR & GRAFIK PERKEMBANGAN ==================== -->
+    <!-- ==================== VIEW 4: RUMAHKU (DEKORASI KAMAR) ==================== -->
+    <section id="view-room" class="view" aria-labelledby="room-heading" hidden>
+      <div class="math-intro">
+        <h2 id="room-heading" class="section-title" tabindex="-1">🏠 Rumahku &amp; Meja Belajar</h2>
+        <p class="section-hint">Belanja dekorasi kamar pakai 🪙 Koin hasil belajarmu!</p>
+      </div>
+      <div id="room-content"></div>
+    </section>
+
+    <!-- ==================== VIEW 5: RAPOR & GRAFIK PERKEMBANGAN ==================== -->
     <section id="view-report" class="view" aria-labelledby="report-heading" hidden>
       <div class="math-intro">
         <h2 id="report-heading" class="section-title" tabindex="-1">📊 Rapor &amp; Grafik Perkembangan</h2>
@@ -511,24 +450,17 @@
 
   <div id="badge-toast" class="badge-toast" role="status" aria-live="polite" hidden></div>
 
-  <dialog id="profile-dialog" class="profile-dialog" aria-labelledby="profile-dialog-title">
-    <form method="dialog" id="profile-form" class="profile-form">
+  <dialog id="profile-dialog" class="profile-dialog studio-dialog" aria-labelledby="profile-dialog-title">
+    <div class="profile-form">
       <div class="profile-dialog-head">
-        <h2 id="profile-dialog-title" class="section-title">🧑‍🚀 Pilih Avatar &amp; Nama</h2>
+        <h2 id="profile-dialog-title" class="section-title">🎨 Studio Avatar &amp; Toko</h2>
         <button type="button" id="profile-close-btn" class="icon-btn" aria-label="Tutup">✕</button>
       </div>
-      <div class="sync-field">
-        <label for="profile-name-input">Nama Panggilan Detektif</label>
-        <input id="profile-name-input" type="text" class="sync-input" placeholder="Misal: Jingga" maxlength="24">
-      </div>
-      <fieldset class="avatar-fieldset">
-        <legend class="avatar-legend">Pilih Avatar Favorit</legend>
-        <div id="avatar-grid" class="avatar-grid"></div>
-      </fieldset>
+      <div id="avatar-studio-root"></div>
       <div class="profile-dialog-actions">
-        <button type="submit" class="btn btn-primary btn-lg">Simpan Profil</button>
+        <button type="button" id="profile-save-btn" class="btn btn-primary btn-lg">Simpan &amp; Tutup</button>
       </div>
-    </form>
+    </div>
   </dialog>
 
   <footer class="app-footer">
@@ -538,6 +470,11 @@
   <script defer src="mysteries.js"></script>
   <script defer src="bar-models.js"></script>
   <script defer src="puzzles.js"></script>
+  <script defer src="vendor/three.min.js"></script>
+  <script defer src="anatomy.js"></script>
+  <script defer src="catalog.js"></script>
+  <script defer src="avatar.js"></script>
+  <script defer src="room.js"></script>
   <script defer src="rewards.js"></script>
   <script defer src="progress.js"></script>
   <script defer src="app.js"></script>
